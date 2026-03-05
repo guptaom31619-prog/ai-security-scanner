@@ -13,7 +13,7 @@ service-account*.json
 # ── Generated reports (contain scan results, never commit) ────────────────────
 security_report.json
 security_report.md
-reports/
+/reports/
 
 # ── Python ────────────────────────────────────────────────────────────────────
 __pycache__/
