@@ -631,4 +631,4 @@ tests = ["mock", "pyhamcrest", "pylama", "pytest", "requests-mock"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11"
-content-hash = "1157ab560e61dff6258df5d9ad378c3054e1df7ce6034b3276a07ea7b8001606"
+content-hash = "1faa0b63f58cbfa2a314e483304b32dec4c7d6aba24659b03049db2f22b663ed"

@@ -40,17 +40,20 @@ jobs:
       - name: Install Poetry
         run: pipx install poetry
 
+      - name: Configure Poetry
+        run: poetry config virtualenvs.in-project true
+
       - name: Cache virtualenv
         uses: actions/cache@v4
         with:
           path: .venv
           key: venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('poetry.lock') }}
 
-      - name: Configure Poetry
-        run: poetry config virtualenvs.in-project true
-
       - name: Install dependencies
         run: poetry install --with dev
+
+      - name: Verify install
+        run: poetry run python -c "import ai_sec_scan; print(f'ai_sec_scan {ai_sec_scan.__version__} OK')"
 
       - name: Run tests
         run: poetry run pytest -v --tb=short
