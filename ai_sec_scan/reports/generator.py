@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict
 
@@ -57,7 +57,7 @@ def generate_report(findings: list[Finding]) -> None:
     Both files are written atomically via a temp-then-replace pattern
     to avoid partial writes if the process is interrupted.
     """
-    scan_time = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    scan_time = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     json_data = _build_json(findings, scan_time)
     _JSON_OUTPUT.write_text(json.dumps(json_data, indent=2), encoding="utf-8")
