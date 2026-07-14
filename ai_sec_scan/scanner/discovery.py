@@ -350,9 +350,7 @@ async def discover_endpoints(base_url: str) -> list[str]:
         # Phase 1: extract real paths from sitemap
         sitemap_paths = await _fetch_sitemap_paths(client, base)
         if sitemap_paths:
-            console.print(
-                f"  [cyan]📄[/cyan] Sitemap found — {len(sitemap_paths)} paths loaded"
-            )
+            console.print(f"  [cyan]📄[/cyan] Sitemap found — {len(sitemap_paths)} paths loaded")
 
         # Merge sitemap paths + static probe list, deduplicated
         all_paths = list(dict.fromkeys(sitemap_paths + COMMON_API_PATHS))

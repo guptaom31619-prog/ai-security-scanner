@@ -11,9 +11,9 @@ _TIMEOUT = 5
 
 _SENSITIVE_PATH_WORDS: frozenset[str] = frozenset({"admin", "internal", "users", "config"})
 _ADMIN_PATH_WORDS: frozenset[str] = frozenset({"admin", "admin-panel", "debug", "internal"})
-_SQLI_SIGNALS: frozenset[str] = frozenset({
-    "sql", "mysql", "postgres", "syntax error", "database error"
-})
+_SQLI_SIGNALS: frozenset[str] = frozenset(
+    {"sql", "mysql", "postgres", "syntax error", "database error"}
+)
 _SQLI_PAYLOAD = "?test=' OR '1'='1"
 
 

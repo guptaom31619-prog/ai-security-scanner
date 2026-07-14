@@ -1,252 +1,176 @@
-# ai-sec-scan
+# AI Security Scanner
 
-> AI-powered API security scanner — discovers endpoints, runs OWASP ZAP, applies rule-based checks, and uses GPT-4 to detect vulnerabilities. Outputs a full JSON + Markdown report.
+> Demo CLI that discovers API endpoints, runs OWASP ZAP + rule-based checks, and optionally uses GPT to flag nuanced risks. Outputs JSON and Markdown reports.
 
-[![CI](https://github.com/your-username/ai-sec-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/your-username/ai-sec-scan/actions/workflows/ci.yml)
+[![CI](https://github.com/guptaom31619-prog/ai-security-scanner/actions/workflows/ci.yml/badge.svg)](https://github.com/guptaom31619-prog/ai-security-scanner/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
+**Status:** portfolio / demo project — not a production SaaS. Built to show scanner architecture, async discovery, layered checks, and CI.
+
 ---
 
-## How It Works
+## How it works
 
 ```
 ai-sec-scan scan <target>
         |
-        ├── 1. OWASP ZAP passive spider  →  passive recon, header issues, info leaks
-        ├── 2. Endpoint discovery         →  sitemap + 150 common paths, concurrent
-        ├── 3. Custom rule checks         →  missing auth, SQLi, sensitive data, headers
-        ├── 4. AI analysis (GPT-4)        →  reads responses, flags nuanced risks
-        └── 5. Report                     →  security_report.json + security_report.md
+        ├── 1. OWASP ZAP passive spider   → headers, info leaks, common issues
+        ├── 2. Endpoint discovery         → sitemap + common paths (concurrent)
+        ├── 3. Custom rule checks         → auth gaps, SQLi signals, sensitive data
+        ├── 4. AI analysis (optional)     → GPT reads high-signal responses
+        └── 5. Report                     → security_report.json + .md
 ```
 
-Discovered endpoints are pushed to a **Redis queue**. Run `ai-sec-worker` in a second terminal to deep-scan them in the background.
+Discovered endpoints can be pushed to a **Redis** queue. Run `ai-sec-worker` in another terminal for background deep scans.
 
 ---
 
-## Quick Start
+## Quick start
 
-### 1. Install
+### Prerequisites
+
+- Python **3.11+**
+- [Poetry](https://python-poetry.org/docs/#installation)
+- Redis *(optional — worker queue only)*
+- OWASP ZAP *(optional — skipped if not running)*
+
+### Install
 
 ```bash
-git clone https://github.com/your-username/ai-sec-scan.git
-cd ai-sec-scan
+git clone https://github.com/guptaom31619-prog/ai-security-scanner.git
+cd ai-security-scanner
 make install
-```
-
-### 2. Configure
-
-```bash
 cp .env.example .env
 ```
 
-Edit `.env` with your values:
+Set `OPENAI_API_KEY` in `.env` only if you want the AI analysis layer.
 
-```env
-OPENAI_API_KEY=sk-...        # Enables GPT-4 AI analysis layer
-REDIS_HOST=localhost          # Optional — default: localhost
-REDIS_PORT=6379               # Optional — default: 6379
-```
-
-> **`.env` is git-ignored and will never be committed.**
-
-### 3. Run
+### Run a scan
 
 ```bash
-# Scan a target
-make scan TARGET=https://target.com
+make scan TARGET=https://example.com
+# or
+poetry run ai-sec-scan scan https://example.com
+```
 
-# Or directly
-ai-sec-scan scan https://target.com
+### Optional: ZAP + worker
 
-# In a second terminal — process the queue
+```bash
+# Terminal 1 — ZAP daemon
+zap.sh -daemon -port 8090 -config api.disablekey=true
+
+# Terminal 2 — background worker
 make worker
 ```
 
-### 4. (Optional) Start OWASP ZAP
-
-For the ZAP passive scan layer, run ZAP in daemon mode first:
-
-```bash
-zap.sh -daemon -port 8090 -config api.disablekey=true
-```
-
-If ZAP is not running, the scanner skips that layer gracefully and continues.
-
 ---
 
-## Example Output
+## Example output
 
 ```
 Scanning: http://testphp.vulnweb.com
 
 Running OWASP ZAP scan...
-  Spider: done (2s)
   ✓ ZAP done — 31 alert(s)
 
 Discovering endpoints...
   ✓ [200] http://testphp.vulnweb.com/admin
-  ✓ [200] http://testphp.vulnweb.com/images
-
-Running custom checks on 2 endpoint(s)...
-Running AI analysis...
-
-ZAP Findings:
-  [MEDIUM] Content Security Policy (CSP) Header Not Set
-  [MEDIUM] Directory Browsing — /images/
-  [LOW]    Server version leak via Server header
 
 Custom Security Findings:
   [HIGH]   Potential missing authentication — /admin
-  [HIGH]   Possible SQL injection signal — /admin
-  [MEDIUM] Exposed admin/debug endpoint — /admin
   [MEDIUM] Missing security headers — /admin
 
-AI Risk Analysis:
-  [AI HIGH RISK]
-  Endpoint: http://testphp.vulnweb.com/admin
-  Reason: create.sql database schema file is publicly accessible, exposing the
-  database structure. Directory listing is enabled with no access controls.
-
-↳ Report: 37 finding(s) → security_report.json, security_report.md
-↳ 2 endpoint(s) queued for deep scan.
+↳ Report: security_report.json, security_report.md
 ```
 
 ---
 
-## Development
-
-### Prerequisites
-
-- Python 3.11+
-- [Poetry](https://python-poetry.org/docs/#installation)
-- Redis (optional — only needed for the background worker queue)
-- OWASP ZAP (optional — skipped gracefully if not running)
-
-### Setup
-
-```bash
-make install        # install all dependencies (including dev)
-```
-
-### Makefile Commands
-
-| Command | Description |
-|---|---|
-| `make install` | Install all dependencies (including dev) |
-| `make lint` | Run ruff linter |
-| `make lint-fix` | Auto-fix lint issues |
-| `make format` | Format code with ruff |
-| `make test` | Run test suite |
-| `make test-cov` | Run tests with coverage report |
-| `make ci` | Run full CI pipeline locally (lint + test) |
-| `make scan TARGET=<url>` | Run the scanner against a target |
-| `make worker` | Start the background worker |
-| `make clean` | Remove build artifacts and caches |
-
-### CI
-
-GitHub Actions runs on every push and PR to `main` / `master`:
-
-- **Lint** — ruff check on Python 3.11
-- **Test** — pytest across Python 3.11 and 3.12
-
-Run the same pipeline locally with `make ci`.
-
----
-
-## Project Structure
+## Project structure
 
 ```
-ai-sec-scan/
-├── ai_sec_scan/
-│   ├── __init__.py
-│   ├── cli.py                  # CLI entry point (ai-sec-scan)
-│   ├── config.py               # Global config (timeout, headers)
-│   ├── checks/
-│   │   ├── basic_checks.py     # Missing auth, SQLi probe, open admin
-│   │   └── advanced_checks.py  # Security headers, sensitive data, prompt injection
-│   ├── llm/
-│   │   └── analyzer.py         # GPT-4o-mini response analysis
-│   ├── reports/
-│   │   └── generator.py        # JSON + Markdown report writer
-│   └── scanner/
-│       ├── discovery.py        # Sitemap + concurrent endpoint probing
-│       ├── queue.py            # Redis queue (enqueue / dequeue)
-│       ├── worker.py           # Background worker (ai-sec-worker)
-│       └── zap_scanner.py      # OWASP ZAP spider integration
-├── tests/
-│   ├── test_analyzer.py
-│   ├── test_checks.py
-│   ├── test_config.py
-│   ├── test_discovery.py
-│   └── test_reports.py
-├── .github/
-│   └── workflows/
-│       └── ci.yml              # GitHub Actions CI pipeline
-├── .env.example                # Environment variable template
-├── .gitignore
+ai-security-scanner/
+├── ai_sec_scan/                 # Application package
+│   ├── cli.py                   # CLI entry (ai-sec-scan)
+│   ├── config.py
+│   ├── checks/                  # Rule-based security checks
+│   ├── llm/                     # Optional GPT analysis
+│   ├── reports/                 # JSON + Markdown reports
+│   └── scanner/                 # Discovery, ZAP, Redis worker
+├── tests/                       # pytest suite
+├── .github/workflows/ci.yml     # Lint + test on every push
+├── .env.example
 ├── Makefile
 ├── pyproject.toml
 ├── poetry.lock
+├── LICENSE
 └── README.md
 ```
 
 ---
 
-## Security Checks Performed
+## Makefile
+
+| Command | Description |
+|---------|-------------|
+| `make install` | Install deps (incl. dev) |
+| `make lint` | Ruff lint |
+| `make format` | Ruff format |
+| `make test` | Run tests |
+| `make ci` | Lint + test (mirrors GitHub Actions) |
+| `make scan TARGET=<url>` | Run scanner |
+| `make worker` | Start Redis worker |
+| `make clean` | Remove caches / build artifacts |
+
+---
+
+## CI
+
+On every push and PR to `main`:
+
+| Job | What it runs |
+|-----|----------------|
+| **Lint** | `ruff check` + `ruff format --check` |
+| **Test** | `pytest` on Python 3.11 and 3.12 |
+
+Locally: `make ci`.
+
+---
+
+## Security checks
 
 | Check | Layer | Severity |
-|---|---|---|
-| Missing `Content-Security-Policy` | ZAP + Custom | Medium |
-| Missing `X-Frame-Options` / HSTS | ZAP + Custom | Medium |
-| Directory browsing exposed | ZAP | Medium |
-| Anti-CSRF tokens missing | ZAP | Medium |
-| Vulnerable JS libraries | ZAP | Medium |
-| Insecure cookies (no HttpOnly/SameSite) | ZAP | Low |
-| Server version / `X-Powered-By` leak | ZAP | Low |
-| Open admin/debug endpoint | Custom | Medium |
-| Unauthenticated access to sensitive paths | Custom | High |
-| SQL injection signals in response | Custom | High |
-| Sensitive data in response body | Custom | High |
-| Prompt injection vulnerability | Custom | High |
-| AI-detected nuanced risks | GPT-4 | High/Medium |
+|-------|-------|----------|
+| Missing CSP / X-Frame-Options / HSTS | ZAP + Custom | Medium |
+| Directory browsing | ZAP | Medium |
+| Server / `X-Powered-By` leak | ZAP | Low |
+| Open admin / debug paths | Custom | Medium |
+| Unauthenticated sensitive paths | Custom | High |
+| SQLi signals in response | Custom | High |
+| Sensitive data in body | Custom | High |
+| Prompt injection probe | Custom | High |
+| Nuanced risks | GPT (optional) | High / Medium |
 
 ---
 
-## Environment Variables
+## Environment
 
 | Variable | Required | Default | Description |
-|---|---|---|---|
-| `OPENAI_API_KEY` | No | — | Enables GPT-4 AI analysis layer |
-| `REDIS_HOST` | No | `localhost` | Redis host for the background worker |
-| `REDIS_PORT` | No | `6379` | Redis port |
+|----------|----------|---------|-------------|
+| `OPENAI_API_KEY` | No | — | Enables AI analysis |
+| `REDIS_HOST` | No | `localhost` | Worker queue host |
+| `REDIS_PORT` | No | `6379` | Worker queue port |
 
-> All secrets are loaded from `.env` via `python-dotenv`. The `.env` file is git-ignored and excluded from Docker/Vercel/GCP builds by default.
-
----
-
-## Dependencies
-
-| Package | Purpose |
-|---|---|
-| `httpx` | Async HTTP requests |
-| `typer` | CLI framework |
-| `rich` | Terminal output formatting |
-| `python-dotenv` | `.env` file loading |
-| `redis` | Background job queue |
-| `python-owasp-zap-v2.4` | ZAP API client |
-
-**Dev dependencies:** `ruff`, `pytest`, `pytest-asyncio`
+`.env` is git-ignored. Never commit secrets.
 
 ---
 
 ## Legal
 
-This tool is for **authorized security testing only**. Only scan systems you own or have explicit written permission to test. Unauthorized scanning may be illegal.
+**Authorized testing only.** Scan systems you own or have written permission to test. Unauthorized scanning may be illegal.
 
 ---
 
 ## License
 
-MIT
+[MIT](LICENSE)

@@ -11,9 +11,9 @@ console = Console()
 _ZAP_URL = "http://127.0.0.1:8090"
 _ZAP_PROXIES = {"http": _ZAP_URL, "https": _ZAP_URL}
 
-_SPIDER_TIMEOUT  = 45   # max seconds for spider
-_POLL_INTERVAL   = 2
-_ACTIVE_SCAN     = False  # set True only when running overnight / CI — too slow for interactive
+_SPIDER_TIMEOUT = 45  # max seconds for spider
+_POLL_INTERVAL = 2
+_ACTIVE_SCAN = False  # set True only when running overnight / CI — too slow for interactive
 
 # ZAP risk levels → our severity vocabulary
 _RISK_MAP: dict[str, str] = {
@@ -90,10 +90,7 @@ def run_zap_scan(target: str) -> list[ZapFinding]:
             for a in alerts
         ]
 
-        console.print(
-            f"  [green]✓[/green] ZAP done — "
-            f"[bold]{len(findings)}[/bold] alert(s)"
-        )
+        console.print(f"  [green]✓[/green] ZAP done — [bold]{len(findings)}[/bold] alert(s)")
         return findings
 
     except Exception as exc:

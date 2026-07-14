@@ -65,11 +65,13 @@ async def _process(endpoint: str, all_findings: list[Finding]) -> None:
 
     # Promote non-low AI findings into the shared findings list
     if ai_result["ai_risk"] != "low":
-        all_findings.append(Finding(
-            endpoint=ai_result["endpoint"],
-            issue=f"[AI] {ai_result['explanation']}",
-            severity=ai_result["ai_risk"],
-        ))
+        all_findings.append(
+            Finding(
+                endpoint=ai_result["endpoint"],
+                issue=f"[AI] {ai_result['explanation']}",
+                severity=ai_result["ai_risk"],
+            )
+        )
 
     console.print("\n  [bold]Security Findings:[/bold]")
     if endpoint_findings:
@@ -103,6 +105,7 @@ async def run_worker() -> None:
 
 def main() -> None:
     from dotenv import load_dotenv
+
     load_dotenv()
     asyncio.run(run_worker())
 

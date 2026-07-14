@@ -1,10 +1,13 @@
 [project]
 name = "ai-sec-scan"
 version = "0.1.0"
-description = "AI-powered security scanner CLI"
+description = "AI-powered API security scanner — ZAP + rule checks + GPT analysis (demo)"
+readme = "README.md"
+license = { text = "MIT" }
 authors = [
-    {name = "Security Engineer"}
+    { name = "Om Gupta" }
 ]
+keywords = ["security", "scanner", "owasp-zap", "api", "llm", "demo"]
 requires-python = ">=3.11"
 dependencies = [
     "typer>=0.12.0",
@@ -15,6 +18,10 @@ dependencies = [
     "python-owasp-zap-v2-4>=0.1.0,<0.2.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/guptaom31619-prog/ai-security-scanner"
+Issues = "https://github.com/guptaom31619-prog/ai-security-scanner/issues"
+
 [project.scripts]
 ai-sec-scan = "ai_sec_scan.cli:main"
 ai-sec-worker = "ai_sec_scan.scanner.worker:main"
@@ -24,7 +31,7 @@ requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
-packages = [{include = "ai_sec_scan"}]
+packages = [{ include = "ai_sec_scan" }]
 
 [tool.poetry.group.dev.dependencies]
 ruff = ">=0.8"

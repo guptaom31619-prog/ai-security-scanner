@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,14 +21,20 @@ jobs:
         with:
           python-version: "3.11"
 
-      - run: pip install ruff
+      - name: Install ruff
+        run: pip install ruff
 
-      - name: Ruff lint
+      - name: Ruff check
         run: ruff check .
 
+      - name: Ruff format check
+        run: ruff format --check .
+
   test:
+    name: Test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
@@ -48,11 +55,13 @@ jobs:
         with:
           path: .venv
           key: venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('poetry.lock') }}
+          restore-keys: |
+            venv-${{ runner.os }}-${{ matrix.python-version }}-
 
       - name: Install dependencies
         run: poetry install --with dev
 
-      - name: Verify install
+      - name: Verify package import
         run: poetry run python -c "import ai_sec_scan; print(f'ai_sec_scan {ai_sec_scan.__version__} OK')"
 
       - name: Run tests

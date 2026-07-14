@@ -30,10 +30,19 @@ _scan_app = typer.Typer(help="Scan commands.", no_args_is_help=True)
 app.add_typer(_scan_app, name="scan")
 
 # Paths that warrant AI analysis even without prior findings
-_HIGH_SIGNAL_PATHS = frozenset({
-    "login", "admin", "auth", "users", "config",
-    "debug", "internal", "api", "graphql",
-})
+_HIGH_SIGNAL_PATHS = frozenset(
+    {
+        "login",
+        "admin",
+        "auth",
+        "users",
+        "config",
+        "debug",
+        "internal",
+        "api",
+        "graphql",
+    }
+)
 
 
 def _is_high_signal(endpoint: str) -> bool:
@@ -61,6 +70,7 @@ async def _run_custom_checks(
     endpoints: list[str],
 ) -> tuple[list[Finding], list[Finding]]:
     """Fetch all endpoints once, run basic + advanced checks concurrently."""
+
     async def fetch(ep: str) -> tuple[str, httpx.Response | None]:
         try:
             async with httpx.AsyncClient(timeout=4, follow_redirects=True) as c:
@@ -72,10 +82,9 @@ async def _run_custom_checks(
 
     basic, advanced = await asyncio.gather(
         asyncio.gather(*[run_basic_checks(ep) for ep in endpoints]),
-        asyncio.gather(*[
-            run_advanced_checks(ep, resp)
-            for ep, resp in fetched if resp is not None
-        ]),
+        asyncio.gather(
+            *[run_advanced_checks(ep, resp) for ep, resp in fetched if resp is not None]
+        ),
     )
 
     basic_flat = [f for findings in basic for f in findings]
